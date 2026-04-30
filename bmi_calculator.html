@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BMI Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --underweight: #3b9edd;
+      --normal:      #27ae60;
+      --overweight:  #f39c12;
+      --obese:       #e74c3c;
+      --bg:          #f0f4ff;
+      --card:        #ffffff;
+      --text:        #1a1a2e;
+      --muted:       #6b7280;
+      --radius:      18px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    /* decorative blobs */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before {
+      width: 420px; height: 420px;
+      background: #a78bfa;
+      top: -100px; left: -100px;
+    }
+    body::after {
+      width: 360px; height: 360px;
+      background: #67e8f9;
+      bottom: -80px; right: -80px;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: var(--text);
+      text-align: center;
+      margin-bottom: 0.3rem;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 2rem;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+    }
+
+    .field {
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.45rem;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .input-group:focus-within {
+      border-color: #a78bfa;
+    }
+
+    .input-group input {
+      flex: 1;
+      border: none;
+      outline: none;
+      padding: 0.8rem 1rem;
+      font-size: 1.1rem;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      background: transparent;
+    }
+
+    .unit {
+      padding: 0.8rem 1rem;
+      background: #f9fafb;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      border-left: 2px solid #e5e7eb;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.95rem;
+      margin-top: 0.5rem;
+      font-family: 'Syne', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #7c3aed, #a78bfa);
+      color: white;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(124,58,237,0.35);
+    }
+    button:active { transform: scale(0.98); }
+
+    /* Error message */
+    .error {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: #fff5f5;
+      border: 1.5px solid #fca5a5;
+      border-radius: 10px;
+      color: #dc2626;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    /* Result box */
+    .result {
+      display: none;
+      margin-top: 1.5rem;
+      border-radius: 14px;
+      padding: 1.5rem;
+      text-align: center;
+      animation: fadeIn 0.4s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .bmi-number {
+      font-family: 'Syne', sans-serif;
+      font-size: 4rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 0.2rem;
+    }
+
+    .bmi-label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      opacity: 0.75;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .category-badge {
+      display: inline-block;
+      margin-top: 0.75rem;
+      padding: 0.4rem 1.2rem;
+      border-radius: 999px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      background: rgba(255,255,255,0.35);
+    }
+
+    /* BMI scale bar */
+    .scale-wrap {
+      margin-top: 1.25rem;
+    }
+
+    .scale-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(to right, #3b9edd 0%, #27ae60 35%, #f39c12 65%, #e74c3c 100%);
+      position: relative;
+    }
+
+    .scale-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+      border: 3px solid #333;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      transition: left 0.5s cubic-bezier(.34,1.56,.64,1);
+    }
+
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.4rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* Tip section */
+    .tip {
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      opacity: 0.8;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>BMI Calculator</h1>
+  <p class="subtitle">Find out your Body Mass Index in seconds.</p>
+
+  <div class="card">
+
+    <div class="field">
+      <label for="weight">Weight</label>
+      <div class="input-group">
+        <input type="number" id="weight" placeholder="e.g. 70" min="1" max="500" />
+        <span class="unit">kg</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="height">Height</label>
+      <div class="input-group">
+        <input type="number" id="height" placeholder="e.g. 1.75" min="0.5" max="3" step="0.01" />
+        <span class="unit">m</span>
+      </div>
+    </div>
+
+    <button onclick="calculateBMI()">Calculate My BMI</button>
+
+    <p class="error" id="error-msg">⚠️ Please enter a valid weight and height.</p>
+
+    <div class="result" id="result-box">
+      <div class="bmi-number" id="bmi-value"></div>
+      <div class="bmi-label">Your BMI</div>
+      <div class="category-badge" id="bmi-category"></div>
+
+      <div class="scale-wrap">
+        <div class="scale-bar">
+          <div class="scale-marker" id="scale-marker"></div>
+        </div>
+        <div class="scale-labels">
+          <span>Underweight<br>&lt;18.5</span>
+          <span>Normal<br>18.5–24.9</span>
+          <span>Overweight<br>25–29.9</span>
+          <span>Obese<br>30+</span>
+        </div>
+      </div>
+
+      <p class="tip" id="bmi-tip"></p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Same function as your C++ BMI() — same logic, JS syntax
+  function getCategory(bmi) {
+    if (bmi < 18.5) return "Underweight";
+    else if (bmi < 25) return "Normal weight";
+    else if (bmi < 30) return "Overweight";
+    else return "Obese";
+  }
+
+  // Tips for each category
+  const tips = {
+    "Underweight":   "Consider speaking with a nutritionist to build a healthy, balanced diet.",
+    "Normal weight": "Great job! Keep maintaining your balanced diet and active lifestyle.",
+    "Overweight":    "Small changes like walking more and eating more veggies can make a big difference.",
+    "Obese":         "Consulting a healthcare provider can help you build a safe plan to improve your health."
+  };
+
+  // Colors for each category
+  const colors = {
+    "Underweight":   { bg: "#dbeafe", text: "#1e40af" },
+    "Normal weight": { bg: "#dcfce7", text: "#15803d" },
+    "Overweight":    { bg: "#fef3c7", text: "#b45309" },
+    "Obese":         { bg: "#fee2e2", text: "#b91c1c" }
+  };
+
+  // Maps BMI value to a % position on the color bar (max BMI shown = 40)
+  function bmiToPercent(bmi) {
+    const min = 10, max = 40;
+    let pct = ((bmi - min) / (max - min)) * 100;
+    return Math.min(Math.max(pct, 2), 98); // clamp so marker stays inside bar
+  }
+
+  // Same as your main() function — runs when button is clicked
+  function calculateBMI() {
+    const w = parseFloat(document.getElementById("weight").value);
+    const h = parseFloat(document.getElementById("height").value);
+
+    const errorBox  = document.getElementById("error-msg");
+    const resultBox = document.getElementById("result-box");
+
+    // Same validation as your C++ if (w <= 0 || h <= 0)
+    if (!w || !h || w <= 0 || h <= 0 || isNaN(w) || isNaN(h)) {
+      errorBox.style.display  = "block";
+      resultBox.style.display = "none";
+      return;
+    }
+
+    errorBox.style.display = "none";
+
+    // Same formula as your C++: result = w / (h * h)
+    const bmi = w / (h * h);
+    const category = getCategory(bmi);
+    const color    = colors[category];
+
+    // Update the display — replaces your cout statements
+    document.getElementById("bmi-value").textContent    = bmi.toFixed(1);
+    document.getElementById("bmi-category").textContent = category;
+    document.getElementById("bmi-tip").textContent      = tips[category];
+    document.getElementById("scale-marker").style.left  = bmiToPercent(bmi) + "%";
+
+    // Apply colors
+    resultBox.style.background = color.bg;
+    resultBox.style.color      = color.text;
+
+    // Show result with animation
+    resultBox.style.display    = "none"; // reset to re-trigger animation
+    void resultBox.offsetWidth;
+    resultBox.style.display    = "block";
+  }
+
+  // Allow pressing Enter to calculate
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") calculateBMI();
+  });
+</script>
+
+</body>
+</html>
